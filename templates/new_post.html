@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}New Post{% endblock %}
+{% block content %}
+<h2 style="margin-bottom:1rem;">Share your reading update</h2>
+<form method="POST">
+  <div style="margin-bottom:0.75rem;">
+    <label for="book_id" style="display:block; font-weight:500; margin-bottom:0.2rem;">Related Book (optional)</label>
+    <select name="book_id" id="book_id" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px;">
+      <option value="">— No specific book —</option>
+      {% for book in books %}
+        <option value="{{ book.id }}">{{ book.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="margin-bottom:0.75rem;">
+    <label for="content" style="display:block; font-weight:500; margin-bottom:0.2rem;">What's on your mind?</label>
+    <textarea name="content" id="content" rows="4" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px;" required></textarea>
+  </div>
+  <button type="submit" class="btn btn-primary">Publish</button>
+  <a href="{{ url_for('feed') }}" class="btn" style="margin-left:0.5rem;">Cancel</a>
+</form>
+{% endblock %}
