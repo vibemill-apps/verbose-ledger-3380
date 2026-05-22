@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Feed{% endblock %}
+{% block content %}
+
+<!-- Book Progress Panel (glorified_todo sub-feature) -->
+<div class="card mb-1">
+  <div class="flex-between">
+    <h3 style="font-size:1rem;">📚 Current Read — <span style="color:var(--accent);">{{ books[0].title if books else 'No book set' }}</span></h3>
+    <span class="text-muted" style="font-size:0.8rem;">Deadline: {{ books[0].deadline.strftime('%b %d, %Y') if books and books[0].deadline else 'TBD' }}</span>
+  </div>
+  {% if books %}
+    {% set book = books[0] %}
+    {% set chapters = book.chapters.order_by('order').all() %}
+    {% set completions = namespace(count=0) %}
+    <div style="margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:0.4rem;">
+      {% for ch in chapters %}
+        {% set done = namespace(value=False) %}
+        {% for c in ch.completions %}
+          {% if c.user_id == current_user.id %}
+            {% set done.value = True %}
+          {% endif %}
+        {% endfor %}
+        <a href="{{ url_for('complete_chapter', book_id=book.id, chapter_id=ch.id) }}"
+           class="btn btn-sm"
+           style="{% if done.value %}background:#d1fae5;border-color:#22c55e;{% endif %}">
+          {{ ch.title[:20] }}{% if done.value %} ✅{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+    <div style="font-size:0.8rem; margin-top:0.4rem;">
+      {% set total = chapters|length %}
+      {% set done_count = namespace(val=0) %}
+      {% for ch in chapters %}
+        {% for c in ch.completions %}
+          {% if c.user_id == current_user.id %}
+            {% set done_count.val = done_count.val + 1 %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+      <span class="text-muted">{{ done_count.val }}/{{ total }} chapters done. Social pressure: peer completions visible below.</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Recent Posts Feed -->
+<h2 style="font-size:1.1rem; margin-bottom:0.75rem;">📝 Recent Discussions</h2>
+
+{% for post in posts %}
+<div class="card">
+  <div class="flex-between">
+    <strong>{{ post.author.username }}</strong>
+    <span class="text-muted" style="font-size:0.75rem;">{{ post.created_at.strftime('%b %d, %H:%M') }}</span>
+  </div>
+  {% if post.book %}
+    <div style="font-size:0.75rem; color:var(--accent); margin-bottom:0.25rem;">
+      📖 {{ post.book.title }}
+    </div>
+  {% endif %}
+  <p style="margin:0.3rem 0;">{{ post.content }}</p>
+  <div class="flex gap-1" style="margin-top:0.5rem;">
+    {% set rc = post.reaction_counts %}
+    {% for rtype in ['like', 'bookmark', 'fire'] %}
+      <a href="{{ url_for('react', post_id=post.id, reaction_type=rtype) }}" class="btn btn-sm">
+        {% if rtype == 'like' %}👍{% elif rtype == 'bookmark' %}🔖{% elif rtype == 'fire' %}🔥{% endif %}
+        {{ rc.get(rtype, 0) }}
+      </a>
+    {% endfor %}
+    <a href="{{ url_for('view_post', post_id=post.id) }}" class="btn btn-sm" style="margin-left:auto;">💬 {{ post.comment_count }} comments</a>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">No posts yet. Be the first to share your reading progress!</p>
+{% endfor %}
+
+{% endblock %}
