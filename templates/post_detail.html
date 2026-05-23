@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Post Detail{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="flex-between">
+    <strong>{{ post.author.username }}</strong>
+    <span class="text-muted" style="font-size:0.75rem;">{{ post.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+  </div>
+  {% if post.book %}
+    <div style="font-size:0.8rem; color:var(--accent);">📖 {{ post.book.title }}</div>
+  {% endif %}
+  <p style="margin:0.5rem 0;">{{ post.content }}</p>
+  <div class="flex gap-1">
+    {% set rc = post.reaction_counts %}
+    {% for rtype in ['like', 'bookmark', 'fire'] %}
+      <a href="{{ url_for('react', post_id=post.id, reaction_type=rtype) }}" class="btn btn-sm">
+        {% if rtype == 'like' %}👍{% elif rtype == 'bookmark' %}🔖{% elif rtype == 'fire' %}🔥{% endif %}
+        {{ rc.get(rtype, 0) }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Comments (threaded) -->
+<h3 style="font-size:1rem; margin:1.5rem 0 0.5rem;">💬 Comments</h3>
+
+{% macro render_comments(comments, depth=0) %}
+  {% for comment in comments %}
+    <div style="margin-left: {{ depth * 1.5 }}rem; border-left: 2px solid var(--border); padding-left: 0.75rem; margin-bottom: 0.75rem;">
+      <div class="flex-between">
+        <strong style="font-size:0.85rem;">{{ comment.author.username }}</strong>
+        <span class="text-muted" style="font-size:0.7rem;">{{ comment.created_at.strftime('%b %d, %H:%M') }}</span>
+      </div>
+      <p style="font-size:0.9rem; margin:0.2rem 0 0.3rem;">{{ comment.content }}</p>
+      <button class="btn btn-sm" onclick="document.getElementById('reply-{{ comment.id }}').style.display='block'">↩ Reply</button>
+      <form id="reply-{{ comment.id }}" method="POST" style="display:none; margin-top:0.5rem;">
+        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+        <textarea name="content" rows="2" style="width:100%; padding:0.4rem; border:1px solid var(--border); border-radius:6px;" required></textarea>
+        <button type="submit" class="btn btn-sm btn-primary" style="margin-top:0.3rem;">Reply</button>
+      </form>
+      {% if comment.replies.count() %}
+        {{ render_comments(comment.replies.order_by('created_at').all(), depth + 1) }}
+      {% endif %}
+    </div>
+  {% endfor %}
+{% endmacro %}
+
+{{ render_comments(post.comments.filter_by(parent_id=None).order_by('created_at').all()) }}
+
+<!-- New top-level comment -->
+<form method="POST" style="margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+  <textarea name="content" rows="2" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px;" placeholder="Write a comment…" required></textarea>
+  <button type="submit" class="btn btn-primary btn-sm" style="margin-top:0.3rem;">Submit</button>
+</form>
+
+<a href="{{ url_for('feed') }}" class="btn" style="margin-top:1rem;">← Back to feed</a>
+
+{% endblock %}
